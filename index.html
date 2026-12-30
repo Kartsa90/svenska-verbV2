@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Sökbar svensk verbordbok med böjningar och verbgrupper.">
+  <title>Svenska verb – sökbar verbordbok</title>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #647087;
+      --line: #e2e7ef;
+      --paper: #ffffff;
+      --bg: #f4f6fa;
+      --accent: #3157c8;
+      --accent-soft: #edf1ff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, sans-serif;
+    }
+
+    header {
+      padding: 38px 20px 30px;
+      color: white;
+      background: linear-gradient(125deg, #1d2c58, #3157c8);
+    }
+
+    .wrap {
+      width: min(1200px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 5vw, 3rem);
+    }
+
+    header p {
+      margin: 0;
+      color: #e1e8ff;
+    }
+
+    main {
+      padding: 26px 0 54px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) 210px auto;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    input, select, button {
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+      padding: 10px 13px;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 650;
+    }
+
+    button:hover {
+      background: var(--accent-soft);
+    }
+
+    .summary {
+      display: flex;
+      justify-content: space-between;
+      margin: 10px 2px 12px;
+      color: var(--muted);
+    }
+
+    .table-shell {
+      overflow-x: auto;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(24, 39, 75, .05);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 950px;
+    }
+
+    th, td {
+      padding: 14px 15px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th {
+      background: #f8f9fc;
+      color: #526078;
+      font-size: .78rem;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: #fafbff;
+    }
+
+    td:first-child {
+      font-weight: 700;
+    }
+
+    .group {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #2948a4;
+      font-size: .82rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .note {
+      margin: 16px 3px 0;
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.5;
+    }
+
+    .empty {
+      padding: 34px 16px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    footer {
+      padding: 0 0 28px;
+      color: var(--muted);
+      font-size: .82rem;
+      text-align: center;
+    }
+
+    @media (max-width: 720px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Svenska verb</h1>
+    <p>En sökbar ordlista med verbens böjningar och översättningar.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="controls">
+    <input
+      id="search"
+      type="search"
+      placeholder="Sök svenska, thai eller engelska ..."
+      aria-label="Sök verb"
+    >
+
+    <select id="group">
+      <option value="">Alla verbgrupper</option>
+      <option value="1">Grupp 1</option>
+      <option value="2a">Grupp 2a</option>
+      <option value="2b">Grupp 2b</option>
+      <option value="3">Grupp 3</option>
+      <option value="4">Grupp 4 / oregelbundna</option>
+    </select>
+
+    <button id="clear" type="button">Rensa sökning</button>
+  </section>
+
+  <div class="summary">
+    <span id="count">Laddar verb...</span>
+    <span>Sorterat alfabetiskt</span>
+  </div>
+
+  <div class="table-shell">
+    <table>
+      <thead>
+        <tr>
+          <th>Infinitiv</th>
+          <th>Presens</th>
+          <th>Preteritum</th>
+          <th>Supinum</th>
+          <th>Imperativ</th>
+          <th>Grupp</th>
+          <th>Thai</th>
+          <th>English</th>
+        </tr>
+      </thead>
+
+      <tbody id="verbs"></tbody>
+    </table>
+
+    <div id="empty" class="empty" hidden>
+      Inga verb hittades. Prova en annan sökning.
+    </div>
+  </div>
+
+  <p class="note">
+    Tips: Sök på svensk böjningsform, thailändsk eller engelsk översättning.
+    Starka och oregelbundna verb ligger i grupp 4.
+  </p>
+
+</main>
+
+<footer class="wrap">
+  Svenska verb – en enkel ordlista som fungerar direkt i webbläsaren.
+</footer>
+
+<script>
+
+const CSV_FILE = "verbs.csv";
+
+const search = document.getElementById("search");
+const group = document.getElementById("group");
+const tbody = document.getElementById("verbs");
+const count = document.getElementById("count");
+const empty = document.getElementById("empty");
+
+const groupNames = {
+  "1": "Grupp 1",
+  "2a": "Grupp 2a",
+  "2b": "Grupp 2b",
+  "3": "Grupp 3",
+  "4": "Grupp 4"
+};
+
+let data = [];
+
+// Läs CSV-fil
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let value = "";
+  let quoted = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    const next = text[i + 1];
+
+    if (char === '"' && quoted && next === '"') {
+      value += '"';
+      i++;
+    } else if (char === '"') {
+      quoted = !quoted;
+    } else if (char === "," && !quoted) {
+      row.push(value);
+      value = "";
+    } else if ((char === "\n" || char === "\r") && !quoted) {
+      if (char === "\r" && next === "\n") i++;
+
+      row.push(value);
+
+      if (row.some(cell => cell.trim() !== "")) {
+        rows.push(row);
+      }
+
+      row = [];
+      value = "";
+    } else {
+      value += char;
+    }
+  }
+
+  row.push(value);
+
+  if (row.some(cell => cell.trim() !== "")) {
+    rows.push(row);
+  }
+
+  return rows;
+}
+
+// Skydda HTML mot specialtecken
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+// Visa verb
+function render() {
+
+  const term = search.value.trim().toLocaleLowerCase("sv");
+  const selectedGroup = group.value;
+
+  const filtered = data
+    .filter(row =>
+      selectedGroup === "" || row.Grupp === selectedGroup
+    )
+    .filter(row =>
+      Object.values(row).some(value =>
+        String(value).toLocaleLowerCase("sv").includes(term)
+      )
+    )
+    .sort((a, b) =>
+      a.Infinitiv.localeCompare(b.Infinitiv, "sv")
+    );
+
+  tbody.innerHTML = filtered.map(row => `
+    <tr>
+      <td>${escapeHTML(row.Infinitiv)}</td>
+      <td>${escapeHTML(row.Presens)}</td>
+      <td>${escapeHTML(row.Preteritum)}</td>
+      <td>${escapeHTML(row.Supinum)}</td>
+      <td>${escapeHTML(row.Imperativ)}</td>
+      <td>
+        <span class="group">
+          ${escapeHTML(groupNames[row.Grupp] || row.Grupp)}
+        </span>
+      </td>
+      <td>${escapeHTML(row.Thai)}</td>
+      <td>${escapeHTML(row.English)}</td>
+    </tr>
+  `).join("");
+
+  count.textContent = `${filtered.length} av ${data.length} verb`;
+
+  empty.hidden = filtered.length !== 0;
+}
+
+// Hämta verb från CSV
+async function loadVerbs() {
+
+  try {
+
+    const response = await fetch(CSV_FILE);
+
+    if (!response.ok) {
+      throw new Error("Kan inte hitta verbs.csv");
+    }
+
+    const csvText = (await response.text()).replace(/^\uFEFF/, "");
+
+    const parsed = parseCSV(csvText);
+
+    if (parsed.length < 2) {
+      throw new Error("CSV-filen saknar verb.");
+    }
+
+    const headers = parsed[0].map(header => header.trim());
+
+    const required = [
+      "Infinitiv",
+      "Presens",
+      "Preteritum",
+      "Supinum",
+      "Imperativ",
+      "Grupp"
+    ];
+
+    const missing = required.filter(header =>
+      !headers.includes(header)
+    );
+
+    if (missing.length) {
+      throw new Error("Saknade kolumner: " + missing.join(", "));
+    }
+
+    data = parsed.slice(1).map(values => {
+
+      const item = {};
+
+      headers.forEach((header, index) => {
+        item[header] = (values[index] || "").trim();
+      });
+
+      item.Thai = item.Thai || "";
+      item.English = item.English || "";
+
+      return item;
+
+    }).filter(row => row.Infinitiv);
+
+    render();
+
+  } catch (error) {
+
+    count.textContent = "Fel vid laddning";
+
+    empty.hidden = false;
+    empty.textContent =
+      error.message +
+      ". Kontrollera att verbs.csv ligger i samma mapp som index.html.";
+
+    console.error(error);
+  }
+}
+
+// Sökning och filtrering
+search.addEventListener("input", render);
+group.addEventListener("change", render);
+
+// Rensa
+document.getElementById("clear").addEventListener("click", () => {
+
+  search.value = "";
+  group.value = "";
+
+  render();
+  search.focus();
+
+});
+
+// Starta
+loadVerbs();
+
+</script>
+
+</body>
+</html>
